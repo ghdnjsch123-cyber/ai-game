@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEAGUE OF SURVIVORS - 협곡 서바이버</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+    <div id="low-hp-vignette" class="hidden"></div>
+
+    <!-- 상단 HUD -->
+    <div id="hud" class="hidden">
+      <!-- 보스 체력바 (화면 맨 위 최상단 배치) -->
+      <div id="boss-hud" class="hidden">
+        <div class="boss-name-row">
+          <span class="boss-tag">BOSS</span>
+          <span id="boss-name">협곡의 전령</span>
+        </div>
+        <div class="boss-hp-wrap">
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+          <span id="boss-hp-text" class="bar-text">1000 / 1000</span>
+        </div>
+      </div>
+
+      <div class="hud-top">
+        <div class="hud-left-wrap">
+          <div class="hud-left">
+            <div class="champ-badge">
+              <span id="hud-champ-name">이즈리얼</span>
+              <span class="kill-badge">💀 <span id="hud-kills">0</span></span>
+            </div>
+            <div class="mini-stats-row">
+              <span>공격 <b id="hud-atk">10</b></span>
+              <span>공속 <b id="hud-aspd">1.0</b>/s</span>
+              <span>치명 <b id="hud-crit">0%</b></span>
+              <span>이속 <b id="hud-spd">220</b></span>
+            </div>
+          </div>
+          <div id="active-buffs" class="active-buffs"></div>
+          <div id="active-relics" class="active-relics"></div>
+          <div id="active-augments" class="active-augments"></div>
+        </div>
+
+        <div class="hud-center">
+          <div class="stage-box">
+            <div id="hud-timer" class="timer-text">00:00</div>
+            <div class="stage-label">STAGE <span id="hud-stage">1</span></div>
+          </div>
+        </div>
+
+        <div class="hud-right-wrap">
+          <div class="quest-tracker" id="quest-tracker">
+            <div class="quest-header">
+              <span class="quest-icon">❗</span>
+              <span>협곡 목표</span>
+              <button id="btn-sound" class="icon-btn" title="사운드 켜기/끄기">🔊</button>
+            </div>
+            <div class="quest-item" id="q-boss">◇ 보스 처치 (<span id="q-boss-cnt">0</span>/1)</div>
+            <div class="quest-item" id="q-evo">◇ 스킬 5레벨 진화 (<span id="q-evo-cnt">0</span>/2)</div>
+            <div class="quest-item" id="q-lv">◇ 챔피언 레벨 10 달성 (<span id="q-lv-cnt">1</span>/10)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 중앙: 스킬 바 & 슬림 체력바 -->
+      <div class="hud-bottom">
+        <div class="bottom-center-stack">
+          <div class="skill-bar">
+            <div class="skill-slot" id="slot-auto">
+              <div class="skill-key">A</div>
+              <div class="skill-lv" id="lv-auto">Lv.1</div>
+              <div class="skill-icon" id="icon-auto">🏹</div>
+              <div class="skill-name">평타 (사거리)</div>
+            </div>
+            <div class="skill-slot" id="slot-q">
+              <div class="skill-key">Q</div>
+              <div class="skill-lv" id="lv-q">Lv.1</div>
+              <div class="skill-icon" id="icon-q">💠</div>
+              <div class="skill-cd-overlay" id="cd-q"></div>
+              <div class="skill-name" id="name-q">신비한 화살</div>
+            </div>
+            <div class="skill-slot" id="slot-w">
+              <div class="skill-key">W</div>
+              <div class="skill-lv" id="lv-w">Lv.1</div>
+              <div class="skill-icon" id="icon-w">🟡</div>
+              <div class="skill-cd-overlay" id="cd-w"></div>
+              <div class="skill-name" id="name-w">정수의 흐름</div>
+            </div>
+            <div class="skill-slot" id="slot-e">
+              <div class="skill-key">E</div>
+              <div class="skill-lv" id="lv-e">Lv.1</div>
+              <div class="skill-icon" id="icon-e">⚡</div>
+              <div class="skill-cd-overlay" id="cd-e"></div>
+              <div class="skill-name" id="name-e">비전 이동</div>
+            </div>
+            <div class="skill-slot" id="slot-r">
+              <div class="skill-key">R</div>
+              <div class="skill-lv" id="lv-r">Lv.1</div>
+              <div class="skill-icon" id="icon-r">🌟</div>
+              <div class="skill-cd-overlay" id="cd-r"></div>
+              <div class="skill-name" id="name-r">정조준 일격</div>
+            </div>
+          </div>
+
+          <div class="hp-bar-wrap steam-hp">
+            <div id="hud-hp-fill" class="hp-fill"></div>
+            <span id="hud-hp-text" class="bar-text">100 / 100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 화면 최하단 전체 가로 XP 바 -->
+      <div class="bottom-xp-dock">
+        <div class="xp-level-orb" id="hud-level">1</div>
+        <div class="xp-bar-wrap steam-xp">
+          <div id="hud-xp-fill" class="xp-fill"></div>
+          <span id="hud-xp-text" class="bar-text">XP 0 / 10</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 보스 등장 경고 배너 -->
+    <div id="boss-warning" class="hidden">
+      <div class="warning-text">⚠️ 강력한 적 출현!</div>
+      <div id="warning-boss-name" class="warning-sub">협곡의 전령이 소환되었습니다</div>
+    </div>
+
+    <!-- 시작 화면: 챔피언 선택 -->
+    <div id="start-screen" class="overlay">
+      <div class="title-block">
+        <div class="subtitle">HEXTECH ARENA SURVIVOR</div>
+        <h1>LEAGUE OF SURVIVORS</h1>
+        <p class="desc">몰려오는 공허와 미니언을 처치하고 마법공학 증강을 선택해 보스를 제압하세요.</p>
+      </div>
+
+      <div class="champ-select-grid">
+        <div class="champ-card selected" data-champ="ezreal">
+          <div class="champ-avatar ezreal"><img id="preview-ezreal" alt="이즈리얼" /></div>
+          <h3>이즈리얼</h3>
+          <div class="champ-role">원거리 딜러 / 기동형</div>
+          <p><b>Q</b> 신비한 화살, <b>W</b> 정수의 흐름 표식, <b>E</b> 비전 이동, <b>R</b> 정조준 일격으로 적을 제압합니다.</p>
+          <div class="champ-stats">
+            <span>체력: 120</span>
+            <span>공격력: 14</span>
+            <span>이속: 빠름</span>
+          </div>
+        </div>
+
+        <div class="champ-card" data-champ="garen">
+          <div class="champ-avatar garen"><img id="preview-garen" alt="가렌" /></div>
+          <h3>가렌</h3>
+          <div class="champ-role">전사 / 근접 광역형</div>
+          <p><b>Q</b> 결정타 강타, <b>W</b> 용기 방패, <b>E</b> 심판 360도 회전 베기, <b>R</b> 데마시아의 정의로 처형합니다.</p>
+          <div class="champ-stats">
+            <span>체력: 185</span>
+            <span>공격력: 18</span>
+            <span>이속: 보통</span>
+          </div>
+        </div>
+
+        <div class="champ-card" data-champ="ahri">
+          <div class="champ-avatar ahri"><img id="preview-ahri" alt="아리" /></div>
+          <h3>아리</h3>
+          <div class="champ-role">마법사 / 유틸형</div>
+          <p><b>Q</b> 현혹의 구슬 왕복, <b>W</b> 여우불 공전, <b>E</b> 매혹 하트, <b>R</b> 혼령 질주 돌진을 사용합니다.</p>
+          <div class="champ-stats">
+            <span>체력: 130</span>
+            <span>공격력: 13</span>
+            <span>이속: 빠름</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-guide">
+        <span><kbd>마우스 우클릭</kbd>: 이동</span>
+        <span><kbd>S</kbd>: 즉시 정지</span>
+        <span><kbd>A</kbd> + <kbd>좌클릭</kbd>: 평타 사거리 표시 & 지정 공격 (미입력 시 자동 타겟팅)</span>
+        <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd>: 챔피언 스킬</span>
+        <span><kbd>ESC</kbd>: 일시정지</span>
+      </div>
+
+      <button id="btn-start" class="hextech-btn">소환사의 협곡 입장</button>
+    </div>
+
+    <!-- ESC 일시정지 모달 -->
+    <div id="pause-modal" class="overlay hidden">
+      <div class="pause-box">
+        <div class="pause-sub">PAUSED</div>
+        <h2>일시 정지</h2>
+        <div id="pause-main-btns" class="pause-menu-btns">
+          <button id="btn-resume" class="hextech-btn">게임 재개하기</button>
+          <button id="btn-options" class="hextech-btn secondary">옵션</button>
+          <button id="btn-to-menu" class="hextech-btn danger">메뉴로 돌아가기</button>
+        </div>
+
+        <div id="pause-options-panel" class="options-panel hidden">
+          <div class="option-row">
+            <span>효과음</span>
+            <button id="opt-sound" class="opt-toggle active">켜짐</button>
+          </div>
+          <div class="option-row">
+            <span>피해량 숫자 표시</span>
+            <button id="opt-dmg-text" class="opt-toggle active">켜짐</button>
+          </div>
+          <div class="option-row">
+            <span>화면 흔들림</span>
+            <button id="opt-shake" class="opt-toggle active">켜짐</button>
+          </div>
+          <button id="btn-options-back" class="hextech-btn secondary">뒤로 가기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 레벨업 증강 선택 모달 -->
+    <div id="augment-modal" class="overlay hidden">
+      <div class="augment-header">
+        <div class="augment-sub">LEVEL UP!</div>
+        <h2>마법공학 증강 선택</h2>
+        <p>원하는 증강을 하나 선택해 챔피언을 강화하세요.</p>
+      </div>
+      <div id="augment-cards" class="augment-cards"></div>
+    </div>
+
+    <!-- 오른의 대장간 유물 아이템 선택 모달 (보스 보물상자) -->
+    <div id="relic-modal" class="overlay hidden">
+      <div class="augment-header">
+        <div class="forge-sub">🔥 ORNN'S MASTERWORK FORGE 🔥</div>
+        <h2 class="forge-title">오른의 대장간: 신화 유물</h2>
+        <p>보스 보물상자에서 걸작 유물이 출현했습니다. 하나를 선택하세요!</p>
+      </div>
+      <div id="relic-cards" class="augment-cards"></div>
+    </div>
+
+    <!-- 게임 오버 / 승리 모달 -->
+    <div id="gameover-modal" class="overlay hidden">
+      <div class="gameover-box">
+        <div id="gameover-badge" class="gameover-badge">DEFEAT</div>
+        <h2 id="gameover-title">전투 불능</h2>
+        <div class="result-stats">
+          <div>도달 스테이지: <strong id="res-stage">1</strong></div>
+          <div>생존 시간: <strong id="res-time">00:00</strong></div>
+          <div>달성 레벨: <strong id="res-level">1</strong></div>
+          <div>처치한 적: <strong id="res-kills">0</strong></div>
+        </div>
+        <button id="btn-restart" class="hextech-btn">다시 도전하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
